@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2b2b">
+  <title>UNO — Game Night</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e43c3f'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-style='italic' font-size='27' fill='%23ffd43b' stroke='%23111111' stroke-width='2'%3EUNO%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+<div id="app" class="app">
+
+  <!-- LOBBY -->
+  <section id="lobby" class="screen lobby is-active" aria-label="UNO start screen">
+    <div class="lobby-inner">
+      <div class="lobby-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> CLASSIC CARD NIGHT</p>
+        <div class="uno-logo uno-logo-lg" role="img" aria-label="UNO">
+          <span class="logo-oval"><span class="logo-word">UNO</span></span>
+        </div>
+        <h1>Game night,<br><span>dealt in seconds.</span></h1>
+        <p class="lede" id="lobbyLede">Play classic UNO against quick-witted bots. Match colors and numbers, spring your action cards, and be the first to empty your hand.</p>
+
+        <div class="mode-tabs" role="tablist" aria-label="Game mode">
+          <button type="button" class="mode-tab is-selected" data-mode="bots" role="tab" aria-selected="true">Play with bots</button>
+          <button type="button" class="mode-tab" data-mode="online" role="tab" aria-selected="false">Play with a friend</button>
+        </div>
+
+        <div class="table-picker">
+          <div class="table-picker-top">
+            <span class="picker-label" id="pickerLabel">PICK YOUR TABLE</span>
+            <span id="pickerHint" class="picker-hint">You + Mia</span>
+          </div>
+          <div class="segmented" role="group" aria-label="Number of players">
+            <button type="button" class="seg-option is-selected" data-count="2" aria-pressed="true">
+              <span class="seg-num">2</span><span class="seg-text">players</span>
+            </button>
+            <button type="button" class="seg-option" data-count="3" aria-pressed="false">
+              <span class="seg-num">3</span><span class="seg-text">players</span>
+            </button>
+            <button type="button" class="seg-option" data-count="4" aria-pressed="false">
+              <span class="seg-num">4</span><span class="seg-text">players</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="botsPanel" class="mode-panel">
+          <div class="lobby-actions">
+            <button type="button" id="startBtn" class="btn btn-primary">
+              Start game
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" id="lobbyRulesBtn" class="btn btn-ghost">How to play</button>
+          </div>
+          <p class="lobby-note">No sign-up. No setup. Just shuffle up and play.</p>
+        </div>
+
+        <div id="onlinePanel" class="mode-panel" hidden>
+          <div class="online-field">
+            <label class="field-label" for="nameInput">YOUR NAME</label>
+            <input id="nameInput" class="text-input" type="text" maxlength="16" autocomplete="nickname" placeholder="e.g. Alex" enterkeyhint="done">
+          </div>
+          <div class="lobby-actions online-actions">
+            <button type="button" id="createRoomBtn" class="btn btn-primary">Create room</button>
+            <button type="button" id="onlineRulesBtn" class="btn btn-ghost">How to play</button>
+          </div>
+          <div class="join-block">
+            <span class="field-label">HAVE A ROOM CODE?</span>
+            <div class="join-row">
+              <input id="joinCodeInput" class="text-input code-input" type="text" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD" aria-label="Room code" enterkeyhint="go">
+              <button type="button" id="joinRoomBtn" class="btn btn-join">Join room</button>
+            </div>
+          </div>
+          <p id="onlineError" class="form-error" role="alert" hidden></p>
+          <p class="lobby-note">Play from two devices. No sign-up. Open seats fill with bots.</p>
+        </div>
+      </div>
+
+      <div class="lobby-visual" aria-hidden="true">
+        <div class="lobby-glow glow-a"></div>
+        <div class="lobby-glow glow-b"></div>
+        <div class="lobby-felt"></div>
+        <div class="lobby-cards" id="lobbyCards"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ONLINE ROOM WAITING SCREEN -->
+  <section id="room" class="screen room" aria-label="Online room">
+    <div class="room-wrap">
+      <header class="room-topbar">
+        <div class="uno-logo uno-logo-sm" role="img" aria-label="UNO">
+          <span class="logo-oval"><span class="logo-word">UNO</span></span>
+        </div>
+        <span class="room-online-pill"><span class="online-dot"></span> Online room</span>
+      </header>
+      <div class="room-card">
+        <p class="eyebrow centered"><span class="eyebrow-dot"></span> YOU'RE IN</p>
+        <h2 id="roomTitle">Invite a friend</h2>
+        <p id="roomSubtitle" class="room-subtitle">Share this code with a friend. They join from their own device.</p>
+        <div class="room-code-box">
+          <span class="room-code-label">ROOM CODE</span>
+          <div id="roomCode" class="room-code" aria-live="polite">----</div>
+        </div>
+        <div class="room-share-actions">
+          <button type="button" id="copyCodeBtn" class="btn btn-primary btn-compact">Copy code</button>
+          <button type="button" id="copyLinkBtn" class="btn btn-ghost btn-compact">Copy invite link</button>
+        </div>
+        <div id="roomSeats" class="room-seats" aria-label="Players in this room"></div>
+        <div id="roomGuestWait" class="room-wait" hidden></div>
+        <div id="roomHostControls" class="room-host-controls" hidden>
+          <div class="room-size-row">
+            <span class="field-label">TABLE SIZE</span>
+            <div class="room-size-btns" role="group" aria-label="Table size">
+              <button type="button" class="room-size-btn" data-seats="2" aria-pressed="false">2</button>
+              <button type="button" class="room-size-btn" data-seats="3" aria-pressed="false">3</button>
+              <button type="button" class="room-size-btn" data-seats="4" aria-pressed="false">4</button>
+            </div>
+          </div>
+          <button type="button" id="roomStartBtn" class="btn btn-primary btn-full">Start game</button>
+          <p id="roomStartHint" class="room-hint"></p>
+        </div>
+        <p id="roomStatus" class="form-error room-status" role="alert" hidden></p>
+        <button type="button" id="roomLeaveBtn" class="btn btn-ghost btn-full room-leave-btn">Leave room</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen game" aria-label="UNO game">
+    <header class="game-topbar">
+      <button type="button" id="homeBtn" class="icon-btn" aria-label="Back to lobby" title="Back to lobby">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5M6.5 10v9h11v-9M10 19v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="uno-logo uno-logo-sm" role="img" aria-label="UNO">
+        <span class="logo-oval"><span class="logo-word">UNO</span></span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="soundBtn" class="icon-btn" aria-label="Turn sound off" title="Sound on">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9.5v5h3.5l4.5 3.7V5.8L7.5 9.5H4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path class="sound-waves" d="M15.5 9a4.3 4.3 0 0 1 0 6M18 6.5a7.7 7.7 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" id="restartBtn" class="icon-btn" aria-label="Restart game" title="Restart game">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 8V4m0 0h-4m4 0-3.2 3.2A7 7 0 1 0 19 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" id="gameRulesBtn" class="icon-btn" aria-label="How to play" title="How to play">
+          <span class="help-mark">?</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="table" id="table">
+      <div class="seat seat-top" id="seatTop"></div>
+      <div class="seat seat-left" id="seatLeft"></div>
+      <div class="seat seat-right" id="seatRight"></div>
+
+      <div class="table-center" id="tableCenter" data-active-color="red">
+        <div class="table-status">
+          <span class="status-chip" id="dirChip">
+            <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="dirText">Clockwise</span>
+          </span>
+          <span class="status-chip">
+            <span class="color-dot" id="colorDot"></span>
+            <span id="colorText">Red</span>
+          </span>
+        </div>
+
+        <div class="center-piles">
+          <button type="button" class="pile draw-slot" id="drawPile" aria-label="Draw a card">
+            <span class="draw-stack" aria-hidden="true">
+              <span class="card-back"><span class="back-inner"><span class="back-oval"><span class="back-word">UNO</span></span></span></span>
+              <span class="card-back"><span class="back-inner"><span class="back-oval"><span class="back-word">UNO</span></span></span></span>
+              <span class="card-back"><span class="back-inner"><span class="back-oval"><span class="back-word">UNO</span></span></span></span>
+            </span>
+            <span class="pile-tag">Draw <b id="deckCount">0</b></span>
+          </button>
+
+          <div class="pile discard-slot" id="discardPile" role="img" aria-label="Discard pile">
+            <span class="pile-tag">Discard</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="hand-area">
+      <div class="hand-header">
+        <div class="turn-banner" id="turnBanner" role="status" aria-live="polite">
+          <span id="turnText">Your turn</span>
+        </div>
+        <div class="hand-tools">
+          <button type="button" class="btn-small uno-btn" id="unoBtn">UNO!</button>
+          <button type="button" class="btn-small draw-btn" id="drawBtn">Draw card</button>
+        </div>
+      </div>
+      <div class="hand" id="hand" aria-label="Your hand"></div>
+    </footer>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- COLOR PICKER -->
+  <div id="colorModal" class="modal-layer" hidden>
+    <div class="modal color-modal" role="dialog" aria-modal="true" aria-labelledby="colorTitle">
+      <p class="modal-kicker">WILD CARD</p>
+      <h2 id="colorTitle">Pick a color</h2>
+      <p class="modal-text">Choose the color that play continues with.</p>
+      <div class="color-grid">
+        <button type="button" class="color-choice" data-color="red"><span class="color-orb"></span>Red</button>
+        <button type="button" class="color-choice" data-color="yellow"><span class="color-orb"></span>Yellow</button>
+        <button type="button" class="color-choice" data-color="green"><span class="color-orb"></span>Green</button>
+        <button type="button" class="color-choice" data-color="blue"><span class="color-orb"></span>Blue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RULES -->
+  <div id="rulesModal" class="modal-layer" hidden>
+    <div class="modal rules-modal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+      <div class="rules-head">
+        <div>
+          <p class="modal-kicker">THE BASICS</p>
+          <h2 id="rulesTitle">How to play</h2>
+        </div>
+        <button type="button" id="closeRulesBtn" class="icon-btn" aria-label="Close rules">✕</button>
+      </div>
+      <p class="modal-text">Be the first player to get rid of all your cards.</p>
+      <ul class="rules-list">
+        <li>
+          <span class="rule-icon rule-red">7</span>
+          <div class="rule-copy"><strong>Match the top card</strong><p>Play a card that matches the color, or the number or symbol.</p></div>
+        </li>
+        <li>
+          <span class="rule-icon rule-blue">+2</span>
+          <div class="rule-copy"><strong>Action cards</strong><p>Skip skips the next player. Reverse flips the direction. Draw Two makes the next player draw 2 and lose their turn.</p></div>
+        </li>
+        <li>
+          <span class="rule-icon rule-wild">+4</span>
+          <div class="rule-copy"><strong>Wild cards</strong><p>Wild lets you pick the next color. Wild Draw Four picks a color and makes the next player draw 4 and lose their turn. Play it only when you have no card of the current color.</p></div>
+        </li>
+        <li>
+          <span class="rule-icon rule-green">1</span>
+          <div class="rule-copy"><strong>No match? Draw one</strong><p>If the card you draw is playable, play it or pass. If it is not, your turn passes.</p></div>
+        </li>
+        <li>
+          <span class="rule-icon rule-uno">UNO</span>
+          <div class="rule-copy"><strong>One card left? Call UNO!</strong><p>Tap UNO! before you play your second-to-last card, or right after. If you forget, the other players can catch you before the next turn starts — then you draw 2.</p></div>
+        </li>
+        <li>
+          <span class="rule-icon rule-yellow">★</span>
+          <div class="rule-copy"><strong>Empty your hand to win</strong><p>With 2 players, Reverse acts like Skip. The draw pile reshuffles when it runs out. If your last card is Draw Two or Wild Draw Four, the next player still draws.</p></div>
+        </li>
+      </ul>
+      <button type="button" id="rulesDoneBtn" class="btn btn-primary btn-full">Got it</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="gameOverModal" class="modal-layer" hidden>
+    <div class="modal win-modal" id="winModal" role="dialog" aria-modal="true" aria-labelledby="winTitle"></div>
+  </div>
+
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+</div>
+</body>
+</html>
