@@ -38,7 +38,10 @@ const STATIC_FILES = new Map([
   ['/', 'index.html'],
   ['/index.html', 'index.html'],
   ['/styles.css', 'styles.css'],
+  ['/styles-2.css', 'styles-2.css'],
+  ['/styles-3.css', 'styles-3.css'],
   ['/game.js', 'game.js'],
+  ['/game-2.js', 'game-2.js'],
 ]);
 const MIME = {
   '.html': 'text/html; charset=utf-8',
