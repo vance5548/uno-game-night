@@ -52,6 +52,7 @@ const state = {
   hasDrawn: false,
   drawnCardId: null,
   justPlayed: false,
+  pendingDraw: 0,
   pendingUno: false,
   pendingUnoResolve: null,
   animateHand: false,
@@ -344,8 +345,10 @@ function step(from) {
   return (from + state.direction + n) % n;
 }
 
-function isCardPlayable(card, hand, color, top) {
+function isCardPlayable(card, hand, color, top, pendingDraw = 0) {
   if (!top) return false;
+  // A Draw Two on the table can be answered with a Wild Draw Four, whatever color cards you hold.
+  if (pendingDraw > 0) return top.kind === 'draw2' && card.kind === 'wild4';
   if (card.kind === 'wild') return true;
   if (card.kind === 'wild4') return !hand.some((c) => c.id !== card.id && c.color === color);
   if (card.color === color) return true;
@@ -358,9 +361,9 @@ function humanPlayableIds() {
   if (!p || !topCard()) return [];
   if (state.hasDrawn) {
     const drawn = p.hand.find((c) => c.id === state.drawnCardId);
-    return drawn && isCardPlayable(drawn, p.hand, state.currentColor, topCard()) ? [drawn.id] : [];
+    return drawn && isCardPlayable(drawn, p.hand, state.currentColor, topCard(), 0) ? [drawn.id] : [];
   }
-  return p.hand.filter((c) => isCardPlayable(c, p.hand, state.currentColor, topCard())).map((c) => c.id);
+  return p.hand.filter((c) => isCardPlayable(c, p.hand, state.currentColor, topCard(), state.pendingDraw || 0)).map((c) => c.id);
 }
 
 function canHumanAct() {
@@ -431,6 +434,7 @@ function startGame(playerCount = state.playerCount) {
   state.hasDrawn = false;
   state.drawnCardId = null;
   state.justPlayed = false;
+  state.pendingDraw = 0;
   state.pendingUno = false;
   state.pendingUnoFor = null;
   state.pendingUnoResolve = null;
@@ -462,6 +466,7 @@ function goLobby() {
     state.pendingUnoResolve = null;
     resolve(false);
   }
+  state.pendingDraw = 0;
   state.pendingUno = false;
   state.pendingUnoFor = null;
   state.online = false;
@@ -509,7 +514,28 @@ async function runBotTurn(token) {
   await sleep(BOT_THINK_MIN + Math.random() * (BOT_THINK_MAX - BOT_THINK_MIN));
   if (token !== state.turnToken || state.phase !== 'playing' || state.current !== idx) return;
 
-  let options = player.hand.filter((c) => isCardPlayable(c, player.hand, state.currentColor, topCard()));
+  if (state.pendingDraw > 0) {
+    const counters = player.hand.filter((c) => isCardPlayable(c, player.hand, state.currentColor, topCard(), state.pendingDraw));
+    if (counters.length) {
+      const choice = chooseBotPlay(idx, counters);
+      if (choice.chosenColor) toast(`${player.name} chose ${COLOR_NAMES[choice.chosenColor]}.`);
+      resolvePlay(idx, choice.card, choice.chosenColor, token);
+      return;
+    }
+    const count = state.pendingDraw;
+    state.pendingDraw = 0;
+    state.busy = true;
+    await applyDraw(idx, count, token, true);
+    if (token !== state.turnToken || state.phase !== 'playing') return;
+    toast(`${player.name} draws ${count} and loses the turn.`);
+    await sleep(420);
+    if (token !== state.turnToken || state.phase !== 'playing') return;
+    state.current = step(idx);
+    startTurn();
+    return;
+  }
+
+  let options = player.hand.filter((c) => isCardPlayable(c, player.hand, state.currentColor, topCard(), 0));
 
   if (!options.length) {
     const drawn = drawFromDeck();
@@ -522,7 +548,7 @@ async function runBotTurn(token) {
     render();
     await sleep(430);
     if (token !== state.turnToken || state.phase !== 'playing') return;
-    if (drawn && isCardPlayable(drawn, player.hand, state.currentColor, topCard())) {
+    if (drawn && isCardPlayable(drawn, player.hand, state.currentColor, topCard(), 0)) {
       options = [drawn];
     } else {
       if (drawn) toast(`${player.name} drew a card.`);
@@ -613,8 +639,10 @@ function humanCardClick(cardId) {
     return;
   }
 
-  if (!isCardPlayable(card, me.hand, state.currentColor, topCard())) {
-    if (card.kind === 'wild4' && me.hand.some((c) => c.id !== card.id && c.color === state.currentColor)) {
+  if (!isCardPlayable(card, me.hand, state.currentColor, topCard(), state.pendingDraw || 0)) {
+    if (state.pendingDraw > 0) {
+      showCardInvalid(cardId, 'Draw Two on the table. Play a Wild Draw Four or draw 2.');
+    } else if (card.kind === 'wild4' && me.hand.some((c) => c.id !== card.id && c.color === state.currentColor)) {
       showCardInvalid(cardId, `Wild Draw Four only works when you have no ${COLOR_NAMES[state.currentColor]} cards.`);
     } else {
       showCardInvalid(cardId, 'That card does not match the color or symbol.');
@@ -661,6 +689,7 @@ async function resolvePlay(playerIdx, card, chosenColor, token) {
   state.justPlayed = true;
   state.hasDrawn = false;
   state.drawnCardId = null;
+  state.pendingDraw = 0;
   state.busy = true;
   state.pendingUno = false;
   Sound.playCard();
@@ -724,8 +753,13 @@ async function resolvePlay(playerIdx, card, chosenColor, token) {
       next = step(playerIdx);
       toast('Direction reversed!');
     }
-  } else if (card.kind === 'draw2' || card.kind === 'wild4') {
-    const count = card.kind === 'draw2' ? 2 : 4;
+  } else if (card.kind === 'draw2') {
+    // The next player gets one chance to answer with a Wild Draw Four.
+    state.pendingDraw = 2;
+    next = step(playerIdx);
+    toast(`${state.players[next].name}: Draw Two. Play a Wild Draw Four or draw 2.`, next === 0 ? 'bad' : '');
+  } else if (card.kind === 'wild4') {
+    const count = 4;
     const victim = next;
     await applyDraw(victim, count, token, true);
     if (token !== state.turnToken || state.phase !== 'playing') return;
@@ -766,6 +800,10 @@ async function humanDraw() {
     return;
   }
   if (!canHumanAct() || state.hasDrawn) return;
+  if (state.pendingDraw > 0) {
+    await humanTakePendingDraw();
+    return;
+  }
   const token = state.turnToken;
   state.busy = true;
   render();
@@ -786,7 +824,7 @@ async function humanDraw() {
   state.hasDrawn = true;
   state.drawnCardId = card.id;
   Sound.draw();
-  const playable = isCardPlayable(card, me.hand, state.currentColor, topCard());
+  const playable = isCardPlayable(card, me.hand, state.currentColor, topCard(), 0);
   render();
 
   if (playable) {
@@ -799,6 +837,23 @@ async function humanDraw() {
   toast(`You drew ${cardName(card)} — no match, so your turn passes.`);
   render();
   await sleep(1000);
+  if (token !== state.turnToken || state.phase !== 'playing') return;
+  state.current = step(0);
+  startTurn();
+}
+
+async function humanTakePendingDraw() {
+  if (!canHumanAct() || !(state.pendingDraw > 0)) return;
+  const token = state.turnToken;
+  const count = state.pendingDraw;
+  state.pendingDraw = 0;
+  state.busy = true;
+  render();
+  await applyDraw(0, count, token, true);
+  if (token !== state.turnToken || state.phase !== 'playing') return;
+  toast(`You draw ${count} and lose your turn.`, 'bad');
+  render();
+  await sleep(420);
   if (token !== state.turnToken || state.phase !== 'playing') return;
   state.current = step(0);
   startTurn();
@@ -878,6 +933,7 @@ function endRound(winnerIdx) {
   state.winner = winnerIdx;
   state.turnToken++;
   state.busy = true;
+  state.pendingDraw = 0;
   state.pendingUno = false;
   state.hasDrawn = false;
   state.justPlayed = false;
