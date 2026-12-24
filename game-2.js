@@ -130,7 +130,7 @@ function renderBanner() {
     els.turnBanner.classList.add('is-your-turn');
     const me = state.players[0];
     if (state.pendingDraw > 0) {
-      els.turnText.textContent = 'Draw Two — play a Wild Draw Four or draw 2';
+      els.turnText.textContent = `Draw ${state.pendingDraw} — stack a +2 or +4, or draw`;
     } else if (state.hasDrawn) {
       els.turnText.textContent = 'You drew a playable card — play it or pass';
     } else if (cardCountOf(me) === 2 && !me.unoCalled) {
@@ -159,8 +159,8 @@ function renderTools() {
 
   if (active && state.pendingDraw > 0) {
     drawBtn.disabled = false;
-    drawBtn.textContent = 'Draw 2';
-    drawBtn.setAttribute('aria-label', 'Draw 2 cards and lose your turn');
+    drawBtn.textContent = `Draw ${state.pendingDraw}`;
+    drawBtn.setAttribute('aria-label', `Draw ${state.pendingDraw} cards and lose your turn`);
   } else if (active && state.hasDrawn) {
     drawBtn.disabled = false;
     drawBtn.textContent = 'Pass';
@@ -862,7 +862,7 @@ function onlineCardClick(cardId) {
   }
   if (!isCardPlayable(card, me.hand, state.currentColor, topCard(), state.pendingDraw || 0)) {
     if (state.pendingDraw > 0) {
-      showCardInvalid(cardId, 'Draw Two on the table. Play a Wild Draw Four or draw 2.');
+      showCardInvalid(cardId, `Stack a Draw Two or Wild Draw Four, or draw ${state.pendingDraw}.`);
     } else if (card.kind === 'wild4' && me.hand.some((c) => c.id !== card.id && c.color === state.currentColor)) {
       showCardInvalid(cardId, `Wild Draw Four only works when you have no ${COLOR_NAMES[state.currentColor]} cards.`);
     } else {
