@@ -42,11 +42,19 @@ const STATIC_FILES = new Map([
   ['/styles-3.css', 'styles-3.css'],
   ['/game.js', 'game.js'],
   ['/game-2.js', 'game-2.js'],
+  ['/manifest.webmanifest', 'manifest.webmanifest'],
+  ['/sw.js', 'sw.js'],
+  ['/icons/icon-192.png', 'icons/icon-192.png'],
+  ['/icons/icon-512.png', 'icons/icon-512.png'],
+  ['/icons/icon-maskable-512.png', 'icons/icon-maskable-512.png'],
+  ['/icons/apple-touch-icon.png', 'icons/apple-touch-icon.png'],
 ]);
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.png': 'image/png',
 };
 
 /* ============ HTTP ============ */
