@@ -840,5 +840,16 @@ body { -webkit-font-smoothing: auto; }
   .pile-tag { top: calc(100% + 3px); }
   .lobby-copy .uno-logo { display: none; }
   .lobby-inner { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+
+  /* Fit How to play on one very short landscape screen with 44 px buttons. */
+  .modal-layer { padding: 6px 12px; }
+  .modal { max-height: calc(100dvh - 12px); }
+  .rules-modal { padding: 7px 12px; border-radius: 16px; }
+  .rules-modal h2 { font-size: 19px; }
+  .rules-modal > .modal-text { margin: 0 0 4px; font-size: 10px; line-height: 1.2; }
+  .rules-list { gap: 3px 12px; margin-bottom: 4px; }
+  .rule-copy strong { margin-bottom: 0; font-size: 11px; line-height: 1.15; }
+  .rule-copy p { font-size: 9.5px; line-height: 1.24; }
+  .rules-modal #rulesDoneBtn { height: 44px; font-size: 13.5px; }
 }
 
