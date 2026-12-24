@@ -26,7 +26,7 @@ function renderSeats() {
     const offline = p.connected === false;
     const shown = Math.min(count, 7);
     const backs = Array.from({ length: shown }, () => `<span class="mini-back-wrap">${cardBackMarkup()}</span>`).join('');
-    const unoBadge = count === 1 && p.unoCalled ? '<span class="uno-badge">UNO!</span>' : '';
+    const unoBadge = count === 1 && p.unoCalled ? '<span class="uno-badge">ONE!</span>' : '';
     const awayBadge = offline ? '<span class="away-badge">offline</span>' : '';
     el.className = `seat ${el === els.seatTop ? 'seat-top' : el === els.seatLeft ? 'seat-left' : 'seat-right'}${isTurn ? ' is-turn' : ''}${offline ? ' is-offline' : ''}`;
     el.setAttribute('aria-label', `${p.name}, ${count} ${count === 1 ? 'card' : 'cards'}${isTurn ? ', their turn' : ''}${offline ? ', offline' : ''}`);
@@ -123,7 +123,7 @@ function renderBanner() {
   }
   if (state.pendingUno) {
     els.turnBanner.classList.add('is-urgent');
-    els.turnText.textContent = 'Quick! Tap UNO!';
+    els.turnText.textContent = 'Quick! Tap ONE!';
     return;
   }
   if (state.current === 0) {
@@ -132,7 +132,7 @@ function renderBanner() {
     if (state.hasDrawn) {
       els.turnText.textContent = 'You drew a playable card — play it or pass';
     } else if (cardCountOf(me) === 2 && !me.unoCalled) {
-      els.turnText.textContent = 'Your turn — call UNO before your last card';
+      els.turnText.textContent = 'Your turn — call ONE before your last card';
     } else {
       els.turnText.textContent = 'Your turn — play a card or draw';
     }
@@ -143,7 +143,7 @@ function renderBanner() {
     els.turnBanner.classList.remove('is-urgent');
     let text;
     if (state.online && other.connected === false) text = `Waiting for ${esc(other.name)} to reconnect`;
-    else if (state.pendingUnoFor) text = `Catch ${esc(state.pendingUnoFor)} — no UNO yet!`;
+    else if (state.pendingUnoFor) text = `Catch ${esc(state.pendingUnoFor)} — no ONE yet!`;
     else text = `${esc(other.name)} is thinking`;
     els.turnText.innerHTML = `${text}<span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>`;
   }
@@ -172,24 +172,24 @@ function renderTools() {
   if (state.pendingUno) {
     unoBtn.disabled = false;
     unoBtn.classList.add('is-ready');
-    unoBtn.innerHTML = 'UNO!<span class="uno-timer"></span>';
-    unoBtn.setAttribute('aria-label', 'Call UNO now');
+    unoBtn.innerHTML = 'ONE!<span class="uno-timer"></span>';
+    unoBtn.setAttribute('aria-label', 'Call ONE now');
   } else if (state.online && state.pendingUnoFor) {
     unoBtn.disabled = false;
     unoBtn.classList.add('is-ready');
     unoBtn.textContent = 'Catch!';
-    unoBtn.setAttribute('aria-label', `Catch ${state.pendingUnoFor} before they call UNO`);
+    unoBtn.setAttribute('aria-label', `Catch ${state.pendingUnoFor} before they call ONE`);
   } else if (active && me.hand.length === 2 && !me.unoCalled) {
     unoBtn.disabled = false;
     unoBtn.classList.add('is-ready');
-    unoBtn.textContent = 'UNO!';
-    unoBtn.setAttribute('aria-label', 'Call UNO before playing your second-to-last card');
+    unoBtn.textContent = 'ONE!';
+    unoBtn.setAttribute('aria-label', 'Call ONE before playing your second-to-last card');
   } else if (me.unoCalled && me.hand.length <= 2) {
     unoBtn.classList.add('is-called');
     unoBtn.textContent = 'Called!';
     unoBtn.disabled = true;
   } else {
-    unoBtn.textContent = 'UNO!';
+    unoBtn.textContent = 'ONE!';
   }
 }
 
@@ -845,7 +845,7 @@ function onlineCardClick(cardId) {
   if (!card) return;
 
   if (!canHumanAct()) {
-    if (state.current === 0 && state.pendingUno) toast('Tap UNO! first — quick!', 'bad');
+    if (state.current === 0 && state.pendingUno) toast('Tap ONE! first — quick!', 'bad');
     else if (state.current !== 0) toast('Hold on — it is not your turn yet.');
     return;
   }
@@ -1052,8 +1052,8 @@ async function shareGameLink() {
   if (canNativeShare()) {
     try {
       await navigator.share({
-        title: 'UNO — Game Night',
-        text: 'Play UNO with me!',
+        title: 'ONE — Game Night',
+        text: 'Play ONE with me!',
         url: link,
       });
       return;
@@ -1074,8 +1074,8 @@ async function shareRoomInvite() {
   if (canNativeShare()) {
     try {
       await navigator.share({
-        title: 'UNO — Game Night',
-        text: `Play UNO with me! Room code: ${room.code}`,
+        title: 'ONE — Game Night',
+        text: `Play ONE with me! Room code: ${room.code}`,
         url: link,
       });
       return;
