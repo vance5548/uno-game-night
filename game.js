@@ -347,8 +347,8 @@ function step(from) {
 
 function isCardPlayable(card, hand, color, top, pendingDraw = 0) {
   if (!top) return false;
-  // A Draw Two on the table can be answered with a Wild Draw Four, whatever color cards you hold.
-  if (pendingDraw > 0) return top.kind === 'draw2' && card.kind === 'wild4';
+  // Stacking: on a draw stack, only a Draw Two or Wild Draw Four can be played. They add to the stack.
+  if (pendingDraw > 0) return card.kind === 'draw2' || card.kind === 'wild4';
   if (card.kind === 'wild') return true;
   if (card.kind === 'wild4') return !hand.some((c) => c.id !== card.id && c.color === color);
   if (card.color === color) return true;
@@ -641,7 +641,7 @@ function humanCardClick(cardId) {
 
   if (!isCardPlayable(card, me.hand, state.currentColor, topCard(), state.pendingDraw || 0)) {
     if (state.pendingDraw > 0) {
-      showCardInvalid(cardId, 'Draw Two on the table. Play a Wild Draw Four or draw 2.');
+      showCardInvalid(cardId, `Stack a Draw Two or Wild Draw Four, or draw ${state.pendingDraw}.`);
     } else if (card.kind === 'wild4' && me.hand.some((c) => c.id !== card.id && c.color === state.currentColor)) {
       showCardInvalid(cardId, `Wild Draw Four only works when you have no ${COLOR_NAMES[state.currentColor]} cards.`);
     } else {
@@ -689,6 +689,7 @@ async function resolvePlay(playerIdx, card, chosenColor, token) {
   state.justPlayed = true;
   state.hasDrawn = false;
   state.drawnCardId = null;
+  const incomingDraw = state.pendingDraw || 0;
   state.pendingDraw = 0;
   state.busy = true;
   state.pendingUno = false;
@@ -702,7 +703,7 @@ async function resolvePlay(playerIdx, card, chosenColor, token) {
   if (player.hand.length === 0) {
     // Even on the winning card, Draw Two / Wild Draw Four still make the next player draw.
     if (card.kind === 'draw2' || card.kind === 'wild4') {
-      const count = card.kind === 'draw2' ? 2 : 4;
+      const count = incomingDraw + (card.kind === 'draw2' ? 2 : 4);
       await applyDraw(step(playerIdx), count, token, true);
       if (token !== state.turnToken || state.phase !== 'playing') return;
     }
@@ -753,20 +754,11 @@ async function resolvePlay(playerIdx, card, chosenColor, token) {
       next = step(playerIdx);
       toast('Direction reversed!');
     }
-  } else if (card.kind === 'draw2') {
-    // The next player gets one chance to answer with a Wild Draw Four.
-    state.pendingDraw = 2;
+  } else if (card.kind === 'draw2' || card.kind === 'wild4') {
+    // Stacking: the next player can add a Draw Two or Wild Draw Four, or draw the whole stack and lose the turn.
+    state.pendingDraw = incomingDraw + (card.kind === 'draw2' ? 2 : 4);
     next = step(playerIdx);
-    toast(`${state.players[next].name}: Draw Two. Play a Wild Draw Four or draw 2.`, next === 0 ? 'bad' : '');
-  } else if (card.kind === 'wild4') {
-    const count = 4;
-    const victim = next;
-    await applyDraw(victim, count, token, true);
-    if (token !== state.turnToken || state.phase !== 'playing') return;
-    toast(`${state.players[victim].name} draws ${count} and loses the turn.`, victim === 0 ? 'bad' : '');
-    await sleep(420);
-    if (token !== state.turnToken || state.phase !== 'playing') return;
-    next = step(victim);
+    toast(`${state.players[next].name}: Draw ${state.pendingDraw}! Play a Draw Two or Wild Draw Four, or draw.`, next === 0 ? 'bad' : '');
   }
 
   render();
