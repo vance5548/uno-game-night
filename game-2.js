@@ -4,6 +4,8 @@ const WAKE_SHOW_DELAY_MS = 1200;
 const WAKE_RETRY_MS = 1200;
 const WAKE_RETRY_MAX_MS = 4000;
 let wakeTimer = null;
+let connectAttempt = 0;
+let retryToken = null;
 const wakeNotice = document.querySelector('#onlineWake');
 
 /* ============ RENDERING ============ */
@@ -450,7 +452,10 @@ function switchLobbyMode(mode) {
   els.lobbyLede.textContent = next === 'online' ? ONLINE_LEDE : BOT_LEDE;
   els.pickerLabel.textContent = next === 'online' ? 'ROOM SIZE' : 'PICK YOUR TABLE';
   updatePickerHint();
-  if (next === 'bots') setOnlineError('');
+  if (next === 'bots') {
+    if (online.connecting) cancelOnlineConnect();
+    setOnlineError('');
+  }
 }
 
 function setOnlineError(message) {
@@ -466,7 +471,7 @@ function setOnlineError(message) {
 function setOnlineWake(show) {
   if (!wakeNotice) return;
   wakeNotice.hidden = !show;
-  wakeNotice.textContent = show ? 'Waking the game server… The first start can take up to a minute.' : '';
+  wakeNotice.textContent = show ? 'Waking the game server… The first start can take about a minute.' : '';
 }
 
 function setOnlineBusy(busy) {
@@ -476,16 +481,18 @@ function setOnlineBusy(busy) {
   els.onlinePanel.classList.toggle('is-busy', !!busy);
 }
 
-function cancelWakeAttempt() {
+function cancelOnlineConnect() {
   const ws = online.ws;
   online.ws = null;
   online.want = null;
   if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) {
     try { ws.close(); } catch (e) { /* ignore */ }
   }
+  onlineAuthEnd();
 }
 
 function onlineAuthStart() {
+  const token = ++connectAttempt;
   setOnlineBusy(true);
   clearTimeout(wakeTimer);
   wakeTimer = setTimeout(() => {
@@ -495,18 +502,20 @@ function onlineAuthStart() {
   clearTimeout(authTimer);
   authTimer = setTimeout(() => {
     authTimer = null;
-    if (!online.connecting) return;
-    cancelWakeAttempt();
-    onlineAuthEnd();
+    if (!online.connecting || token !== connectAttempt) return;
+    cancelOnlineConnect();
     setOnlineError('The game server is still waking up. Wait a moment and try again.');
   }, WAKE_TIMEOUT_MS);
+  return token;
 }
 
 function onlineAuthEnd() {
+  connectAttempt += 1;
   clearTimeout(authTimer);
   authTimer = null;
   clearTimeout(wakeTimer);
   wakeTimer = null;
+  retryToken = null;
   setOnlineWake(false);
   setOnlineBusy(false);
 }
@@ -597,31 +606,47 @@ async function openWithAuth(payload) {
 }
 
 // Keep trying while a sleeping server wakes. The caller shows the waking message.
-async function openWithWakeRetry(payload) {
-  const deadline = Date.now() + WAKE_TIMEOUT_MS;
+async function openWithWakeRetry(payload, token) {
+  retryToken = token;
+  const active = () => token === connectAttempt && online.connecting;
   let delay = WAKE_RETRY_MS;
-  for (;;) {
-    if (!online.connecting) throw new Error('server wake stopped');
-    if (online.ws && online.ws.readyState === WebSocket.OPEN) {
-      online.want = null;
-      online.ws.send(JSON.stringify(payload));
-      return;
-    }
-    online.want = payload;
-    try {
-      await ensureSocket();
-      return;
-    } catch (err) {
-      if (online.ws) {
-        const old = online.ws;
-        online.ws = null;
-        try { old.close(); } catch (e) { /* ignore */ }
+  try {
+    for (;;) {
+      if (!active()) throw new Error('server wake stopped');
+      if (online.ws && online.ws.readyState === WebSocket.OPEN) {
+        online.want = null;
+        online.ws.send(JSON.stringify(payload));
+        return;
       }
-      if (!online.connecting || Date.now() >= deadline) throw err;
-      await sleep(delay);
-      delay = Math.min(Math.round(delay * 1.6), WAKE_RETRY_MAX_MS);
+      online.want = payload;
+      try {
+        await ensureSocket();
+        return;
+      } catch (err) {
+        if (!active()) throw err;
+        if (online.ws) {
+          const old = online.ws;
+          online.ws = null;
+          try { old.close(); } catch (e) { /* ignore */ }
+        }
+        await sleep(delay);
+        if (!active()) throw new Error('server wake stopped');
+        delay = Math.min(Math.round(delay * 1.6), WAKE_RETRY_MAX_MS);
+      }
     }
+  } finally {
+    if (retryToken === token) retryToken = null;
   }
+}
+
+function startOnlineConnect(payload) {
+  const token = onlineAuthStart();
+  openWithWakeRetry(payload, token).catch(() => {
+    if (token === connectAttempt && online.connecting) {
+      onlineAuthEnd();
+      setOnlineError(CONNECT_ERROR);
+    }
+  });
 }
 
 function sendOnline(payload) {
@@ -638,27 +663,16 @@ function sendOnlineAction(payload) {
   return sendOnline({ type: 'action', ...payload });
 }
 
-async function onlineCreate() {
+function onlineCreate() {
   if (online.connecting) return;
   const name = readPlayerName();
   if (!name) return;
   Sound.unlock();
   setOnlineError('');
-  onlineAuthStart();
-  online.waking = true;
-  try {
-    await openWithWakeRetry({ type: 'create', name, maxPlayers: state.playerCount });
-  } catch (err) {
-    if (online.connecting) {
-      onlineAuthEnd();
-      setOnlineError(CONNECT_ERROR);
-    }
-  } finally {
-    online.waking = false;
-  }
+  startOnlineConnect({ type: 'create', name, maxPlayers: state.playerCount });
 }
 
-async function onlineJoin() {
+function onlineJoin() {
   if (online.connecting) return;
   const name = readPlayerName();
   if (!name) return;
@@ -671,21 +685,10 @@ async function onlineJoin() {
   }
   Sound.unlock();
   setOnlineError('');
-  onlineAuthStart();
   const saved = online.session || readSession();
   const payload = { type: 'join', code, name };
   if (saved && saved.code === code && saved.token) payload.token = saved.token;
-  online.waking = true;
-  try {
-    await openWithWakeRetry(payload);
-  } catch (err) {
-    if (online.connecting) {
-      onlineAuthEnd();
-      setOnlineError(CONNECT_ERROR);
-    }
-  } finally {
-    online.waking = false;
-  }
+  startOnlineConnect(payload);
 }
 
 function handleJoined(msg) {
@@ -744,7 +747,7 @@ function handleOnlineMessage(msg) {
 function handleOnlineSocketClose(ws) {
   if (ws !== online.ws) return;
   online.ws = null;
-  if (online.want) online.want = null;
+  online.want = null;
 
   if (online.joined && online.session) {
     if (!online.offline) {
@@ -760,8 +763,7 @@ function handleOnlineSocketClose(ws) {
     return;
   }
 
-  if (online.connecting) {
-    if (online.waking) return;
+  if (online.connecting && !retryToken) {
     onlineAuthEnd();
     setOnlineError(CONNECT_ERROR);
   }
@@ -789,12 +791,7 @@ function clearOnlineClient() {
     clearTimeout(online.reconnectTimer);
     online.reconnectTimer = null;
   }
-  clearTimeout(authTimer);
-  authTimer = null;
-  clearTimeout(wakeTimer);
-  wakeTimer = null;
-  setOnlineWake(false);
-  online.waking = false;
+  onlineAuthEnd();
   online.session = null;
   online.room = null;
   online.joined = false;
@@ -805,7 +802,6 @@ function clearOnlineClient() {
   clearStoredSession();
   setRoomUrl(null);
   winModalSig = '';
-  setOnlineBusy(false);
 }
 
 function leaveOnlineRoom() {
@@ -1192,16 +1188,7 @@ function initOnlineFromUrl() {
     els.nameInput.value = saved.name;
     switchLobbyMode('online');
     online.session = saved;
-    onlineAuthStart();
-    online.waking = true;
-    openWithWakeRetry({ type: 'join', code: saved.code, name: saved.name, token: saved.token }).catch(() => {
-      if (online.connecting) {
-        onlineAuthEnd();
-        setOnlineError(CONNECT_ERROR);
-      }
-    }).finally(() => {
-      online.waking = false;
-    });
+    startOnlineConnect({ type: 'join', code: saved.code, name: saved.name, token: saved.token });
     return;
   }
 
