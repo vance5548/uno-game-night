@@ -183,8 +183,8 @@ function nextIndex(eng, from, n) {
 
 function isCardPlayable(card, hand, color, top, pendingDraw = 0) {
   if (!top) return false;
-  // A Draw Two on the table can be answered with a Wild Draw Four, whatever color cards the player holds.
-  if (pendingDraw > 0) return top.kind === 'draw2' && card.kind === 'wild4';
+  // Stacking: on a draw stack, only a Draw Two or Wild Draw Four can be played. They add to the stack.
+  if (pendingDraw > 0) return card.kind === 'draw2' || card.kind === 'wild4';
   if (card.kind === 'wild') return true;
   if (card.kind === 'wild4') return !hand.some((c) => c.id !== card.id && c.color === color);
   if (card.color === color) return true;
@@ -713,6 +713,7 @@ async function resolvePlay(room, playerIdx, card, chosenColor, token) {
   eng.justPlayed = true;
   eng.hasDrawn = false;
   eng.drawnCardId = null;
+  const incomingDraw = eng.pendingDraw || 0;
   eng.pendingDraw = 0;
   eng.busy = true;
   eng.pendingUnoIdx = null;
@@ -728,7 +729,7 @@ async function resolvePlay(room, playerIdx, card, chosenColor, token) {
   if (player.hand.length === 0) {
     // Even on the winning card, Draw Two / Wild Draw Four still make the next player draw.
     if (card.kind === 'draw2' || card.kind === 'wild4') {
-      const count = card.kind === 'draw2' ? 2 : 4;
+      const count = incomingDraw + (card.kind === 'draw2' ? 2 : 4);
       const victim = nextIndex(eng, playerIdx, room.players.length);
       await applyDraw(room, victim, count, true);
       if (!active(room, token)) return;
@@ -784,27 +785,14 @@ async function resolvePlay(room, playerIdx, card, chosenColor, token) {
       next = nextIndex(eng, playerIdx, room.players.length);
       syncRoom(room, [{ toast: 'Direction reversed!' }]);
     }
-  } else if (card.kind === 'draw2') {
-    // The next player gets one chance to answer with a Wild Draw Four.
-    eng.pendingDraw = 2;
+  } else if (card.kind === 'draw2' || card.kind === 'wild4') {
+    // Stacking: the next player can add a Draw Two or Wild Draw Four, or draw the whole stack and lose the turn.
+    eng.pendingDraw = incomingDraw + (card.kind === 'draw2' ? 2 : 4);
     const victimPlayer = room.players[next];
     syncRoom(room, [
-      { toast: 'Draw Two! Play a Wild Draw Four or draw 2.', kind: 'bad', for: victimPlayer.id },
-      { toast: `${victimPlayer.name} must answer the Draw Two.`, except: victimPlayer.id },
+      { toast: `Stack is ${eng.pendingDraw}. Play a Draw Two or Wild Draw Four, or draw ${eng.pendingDraw}.`, kind: 'bad', for: victimPlayer.id },
+      { toast: `${victimPlayer.name} must stack a Draw Two or Wild Draw Four, or draw ${eng.pendingDraw}.`, except: victimPlayer.id },
     ]);
-  } else if (card.kind === 'wild4') {
-    const count = 4;
-    const victim = next;
-    const victimPlayer = room.players[victim];
-    await applyDraw(room, victim, count, true);
-    if (!active(room, token)) return;
-    syncRoom(room, [
-      { toast: `You draw ${count} and lose your turn.`, kind: 'bad', for: victimPlayer.id },
-      { toast: `${victimPlayer.name} draws ${count} and loses the turn.`, except: victimPlayer.id },
-    ]);
-    await sleep(420);
-    if (!active(room, token)) return;
-    next = nextIndex(eng, victim, room.players.length);
   }
 
   syncRoom(room, []);
@@ -915,7 +903,7 @@ function handlePlay(ws, room, player, msg) {
   }
   if (!isCardPlayable(card, player.hand, eng.currentColor, topCard(eng), eng.pendingDraw || 0)) {
     if (eng.pendingDraw > 0) {
-      sendError(ws, 'DRAW_TWO', 'Draw Two on the table. Play a Wild Draw Four or draw 2.');
+      sendError(ws, 'DRAW_TWO', `Stack a Draw Two or Wild Draw Four, or draw ${eng.pendingDraw}.`);
     } else if (card.kind === 'wild4' && player.hand.some((c) => c.id !== card.id && c.color === eng.currentColor)) {
       sendError(ws, 'BAD_WILD4', `Wild Draw Four only works when you have no ${COLOR_NAMES[eng.currentColor]} cards.`);
     } else {
