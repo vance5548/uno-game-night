@@ -45,28 +45,23 @@ self.addEventListener('fetch', (event) => {
       || (req.mode === 'navigate' ? await caches.match('/index.html') : null);
 
     const network = fetch(req)
-      .then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-        }
+      .then(async (res) => {
+        if (!res || !res.ok) return res;
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(req, res.clone());
         return res;
       })
       .catch(() => null);
 
-    if (!cached) {
-      const fresh = await network;
-      if (fresh) return fresh;
-      return Response.error();
-    }
+    if (!cached) return (await network) || Response.error();
 
-    // Give the network a short head start. If it does not answer, show the cache now
+    // Give the network a short head start. If it does not answer well, show the cache now
     // and let the network finish in the background to refresh the cache.
     const fresh = await Promise.race([
       network,
       new Promise((resolve) => setTimeout(() => resolve(null), NETWORK_WAIT_MS)),
     ]);
-    if (fresh) return fresh;
+    if (fresh && fresh.ok) return fresh;
     event.waitUntil(network);
     return cached;
   })());
