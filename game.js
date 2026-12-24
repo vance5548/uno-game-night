@@ -1,8 +1,8 @@
 'use strict';
 
 /* =========================================================
-   UNO — Game Night
-   Single-player UNO against 1–3 bots, plus online rooms
+   ONE — Game Night
+   Single-player ONE against 1–3 bots, plus online rooms
    for playing with friends from other devices.
    ========================================================= */
 
@@ -17,7 +17,7 @@ const BOTS = [
 const YOU = { name: 'You', avatar: '😎' };
 const PICKER_HINTS = { 2: 'You + Mia', 3: 'You + Mia + Leo', 4: 'You + Mia + Leo + Zoe' };
 const ONLINE_HINTS = { 2: '2 seats', 3: '3 seats', 4: '4 seats' };
-const BOT_LEDE = 'Play classic UNO against quick-witted bots. Match colors and numbers, spring your action cards, and be the first to empty your hand.';
+const BOT_LEDE = 'Play classic ONE against quick-witted bots. Match colors and numbers, spring your action cards, and be the first to empty your hand.';
 const ONLINE_LEDE = 'Start a room and send the code to a friend. Play from two devices, with bots ready to fill any open seats.';
 const SESSION_KEY = 'uno-online-session';
 const NAME_KEY = 'uno-player-name';
@@ -319,7 +319,7 @@ function cardMarkup(card, extraClass = '') {
 }
 
 function cardBackMarkup(extraClass = '') {
-  return `<span class="card-back ${extraClass}"><span class="back-inner"><span class="back-oval"><span class="back-word">UNO</span></span></span></span>`;
+  return `<span class="card-back ${extraClass}"><span class="back-inner"><span class="back-oval"><span class="back-word">ONE</span></span></span></span>`;
 }
 
 function renderLobbyCards() {
@@ -601,7 +601,7 @@ function humanCardClick(cardId) {
 
   if (!canHumanAct()) {
     if (state.current === 0 && state.pendingUno) {
-      toast('Tap UNO! first — quick!', 'bad');
+      toast('Tap ONE! first — quick!', 'bad');
     } else if (state.current !== 0) {
       toast('Hold on — it is not your turn yet.');
     }
@@ -686,7 +686,7 @@ async function resolvePlay(playerIdx, card, chosenColor, token) {
   if (playerIdx !== 0 && player.hand.length === 1) {
     player.unoCalled = true;
     Sound.uno();
-    toast(`${player.name}: UNO!`, 'good');
+    toast(`${player.name}: ONE!`, 'good');
     render();
   }
 
@@ -702,7 +702,7 @@ async function resolvePlay(playerIdx, card, chosenColor, token) {
       if (state.players[0].hand.length > before) {
         state.players[0].unoCalled = false;
         Sound.penalty();
-        toast(`${catcher.name} caught you! You forgot UNO — draw 2.`, 'bad');
+        toast(`${catcher.name} caught you! You forgot ONE — draw 2.`, 'bad');
         render();
         await sleep(520);
         if (token !== state.turnToken || state.phase !== 'playing') return;
@@ -759,7 +759,7 @@ async function applyDraw(playerIdx, count, token, doSound) {
   return drawn;
 }
 
-/* ============ HUMAN DRAW / PASS / UNO ============ */
+/* ============ HUMAN DRAW / PASS / ONE ============ */
 async function humanDraw() {
   if (state.online) {
     onlineAction('draw');
@@ -856,7 +856,7 @@ function callUno() {
     state.pendingUno = false;
     me.unoCalled = true;
     Sound.uno();
-    toast('UNO called — safe!', 'good');
+    toast('ONE called — safe!', 'good');
     render();
     const done = state.pendingUnoResolve;
     state.pendingUnoResolve = null;
@@ -867,7 +867,7 @@ function callUno() {
   if (canHumanAct() && me.hand.length === 2 && !me.unoCalled) {
     me.unoCalled = true;
     Sound.uno();
-    toast('UNO called! Now play one of your last two cards.', 'good');
+    toast('ONE called! Now play one of your last two cards.', 'good');
     render();
   }
 }
