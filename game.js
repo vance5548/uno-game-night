@@ -124,6 +124,7 @@ const els = {
   confetti: $('#confetti'),
   room: $('#room'),
   modeTabs: [...document.querySelectorAll('.mode-tab')],
+  lobbyShareBtn: $('#lobbyShareBtn'),
   botsPanel: $('#botsPanel'),
   onlinePanel: $('#onlinePanel'),
   lobbyLede: $('#lobbyLede'),
