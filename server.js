@@ -181,8 +181,10 @@ function nextIndex(eng, from, n) {
   return (from + eng.direction + n) % n;
 }
 
-function isCardPlayable(card, hand, color, top) {
+function isCardPlayable(card, hand, color, top, pendingDraw = 0) {
   if (!top) return false;
+  // A Draw Two on the table can be answered with a Wild Draw Four, whatever color cards the player holds.
+  if (pendingDraw > 0) return top.kind === 'draw2' && card.kind === 'wild4';
   if (card.kind === 'wild') return true;
   if (card.kind === 'wild4') return !hand.some((c) => c.id !== card.id && c.color === color);
   if (card.color === color) return true;
@@ -355,6 +357,7 @@ function makeGameView(room, viewer) {
     winner: eng.winner === null ? null : (eng.winner - vi + n) % n,
     hasDrawn: myTurn && eng.hasDrawn,
     drawnCardId: myTurn ? eng.drawnCardId : null,
+    pendingDraw: myTurn ? (eng.pendingDraw || 0) : 0,
     busy: eng.busy,
     justPlayed: eng.justPlayed,
     pendingUno: eng.pendingUnoIdx === vi,
@@ -590,6 +593,7 @@ function startGame(room) {
     hasDrawn: false,
     drawnCardId: null,
     justPlayed: false,
+    pendingDraw: 0,
     pendingUnoIdx: null,
     pendingUnoResolve: null,
     pendingUnoTimer: null,
@@ -648,7 +652,26 @@ async function runBotTurn(room, token) {
   await sleep(BOT_THINK_MIN + Math.random() * (BOT_THINK_MAX - BOT_THINK_MIN));
   if (!active(room, token) || eng.current !== idx) return;
 
-  let options = player.hand.filter((c) => isCardPlayable(c, player.hand, eng.currentColor, topCard(eng)));
+  if (eng.pendingDraw > 0) {
+    const counters = player.hand.filter((c) => isCardPlayable(c, player.hand, eng.currentColor, topCard(eng), eng.pendingDraw));
+    if (counters.length) {
+      const choice = chooseBotPlay(eng, room, idx, counters);
+      await resolvePlay(room, idx, choice.card, choice.chosenColor, token);
+      return;
+    }
+    const count = eng.pendingDraw;
+    eng.pendingDraw = 0;
+    await applyDraw(room, idx, count, true);
+    if (!active(room, token)) return;
+    syncRoom(room, [{ toast: `${player.name} draws ${count} and loses the turn.` }]);
+    await sleep(420);
+    if (!active(room, token)) return;
+    eng.current = nextIndex(eng, idx, room.players.length);
+    startTurn(room);
+    return;
+  }
+
+  let options = player.hand.filter((c) => isCardPlayable(c, player.hand, eng.currentColor, topCard(eng), 0));
 
   if (!options.length) {
     const drawn = drawFromDeck(eng);
@@ -659,7 +682,7 @@ async function runBotTurn(room, token) {
     syncRoom(room, drawn ? [{ sound: 'draw' }] : []);
     await sleep(430);
     if (!active(room, token)) return;
-    if (drawn && isCardPlayable(drawn, player.hand, eng.currentColor, topCard(eng))) {
+    if (drawn && isCardPlayable(drawn, player.hand, eng.currentColor, topCard(eng), 0)) {
       options = [drawn];
     } else {
       if (drawn) {
@@ -690,6 +713,7 @@ async function resolvePlay(room, playerIdx, card, chosenColor, token) {
   eng.justPlayed = true;
   eng.hasDrawn = false;
   eng.drawnCardId = null;
+  eng.pendingDraw = 0;
   eng.busy = true;
   eng.pendingUnoIdx = null;
 
@@ -760,8 +784,16 @@ async function resolvePlay(room, playerIdx, card, chosenColor, token) {
       next = nextIndex(eng, playerIdx, room.players.length);
       syncRoom(room, [{ toast: 'Direction reversed!' }]);
     }
-  } else if (card.kind === 'draw2' || card.kind === 'wild4') {
-    const count = card.kind === 'draw2' ? 2 : 4;
+  } else if (card.kind === 'draw2') {
+    // The next player gets one chance to answer with a Wild Draw Four.
+    eng.pendingDraw = 2;
+    const victimPlayer = room.players[next];
+    syncRoom(room, [
+      { toast: 'Draw Two! Play a Wild Draw Four or draw 2.', kind: 'bad', for: victimPlayer.id },
+      { toast: `${victimPlayer.name} must answer the Draw Two.`, except: victimPlayer.id },
+    ]);
+  } else if (card.kind === 'wild4') {
+    const count = 4;
     const victim = next;
     const victimPlayer = room.players[victim];
     await applyDraw(room, victim, count, true);
@@ -832,6 +864,7 @@ function endRound(room, winnerIdx) {
   eng.winner = winnerIdx;
   eng.turnToken++;
   eng.busy = true;
+  eng.pendingDraw = 0;
   eng.hasDrawn = false;
   eng.drawnCardId = null;
   eng.justPlayed = false;
@@ -880,8 +913,10 @@ function handlePlay(ws, room, player, msg) {
     sendError(ws, 'DRAWN_ONLY', 'You can only play the card you just drew.');
     return;
   }
-  if (!isCardPlayable(card, player.hand, eng.currentColor, topCard(eng))) {
-    if (card.kind === 'wild4' && player.hand.some((c) => c.id !== card.id && c.color === eng.currentColor)) {
+  if (!isCardPlayable(card, player.hand, eng.currentColor, topCard(eng), eng.pendingDraw || 0)) {
+    if (eng.pendingDraw > 0) {
+      sendError(ws, 'DRAW_TWO', 'Draw Two on the table. Play a Wild Draw Four or draw 2.');
+    } else if (card.kind === 'wild4' && player.hand.some((c) => c.id !== card.id && c.color === eng.currentColor)) {
       sendError(ws, 'BAD_WILD4', `Wild Draw Four only works when you have no ${COLOR_NAMES[eng.currentColor]} cards.`);
     } else {
       sendError(ws, 'BAD_PLAY', 'That card does not match the color or symbol.');
@@ -920,12 +955,35 @@ function handleDraw(ws, room, player) {
     sendError(ws, 'BUSY', 'Hold on — wait for the last move to finish.');
     return;
   }
+  if (eng.pendingDraw > 0) {
+    eng.busy = true;
+    drawForPenalty(room, idx, eng.turnToken).catch((err) => console.error('draw failed:', err));
+    return;
+  }
   if (eng.hasDrawn) {
     sendError(ws, 'ALREADY_DREW', 'You already drew a card. Play it or pass.');
     return;
   }
   eng.busy = true;
   drawForHuman(room, idx, eng.turnToken).catch((err) => console.error('draw failed:', err));
+}
+
+async function drawForPenalty(room, idx, token) {
+  if (!active(room, token)) return;
+  const eng = room.engine;
+  const player = room.players[idx];
+  const count = eng.pendingDraw;
+  eng.pendingDraw = 0;
+  await applyDraw(room, idx, count, true);
+  if (!active(room, token)) return;
+  syncRoom(room, [
+    { toast: `You draw ${count} and lose your turn.`, kind: 'bad', for: player.id },
+    { toast: `${player.name} draws ${count} and loses the turn.`, except: player.id },
+  ]);
+  await sleep(420);
+  if (!active(room, token)) return;
+  eng.current = nextIndex(eng, idx, room.players.length);
+  startTurn(room);
 }
 
 async function drawForHuman(room, idx, token) {
