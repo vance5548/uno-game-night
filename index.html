@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b2b2b">
-  <title>UNO — Game Night</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e43c3f'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-style='italic' font-size='27' fill='%23ffd43b' stroke='%23111111' stroke-width='2'%3EUNO%3C/text%3E%3C/svg%3E">
+  <title>ONE — Game Night</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e43c3f'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-style='italic' font-size='27' fill='%23ffd43b' stroke='%23111111' stroke-width='2'%3EONE%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
@@ -19,18 +19,18 @@
 <div id="app" class="app">
 
   <!-- LOBBY -->
-  <section id="lobby" class="screen lobby is-active" aria-label="UNO start screen">
+  <section id="lobby" class="screen lobby is-active" aria-label="ONE start screen">
     <button type="button" id="lobbyShareBtn" class="icon-btn lobby-share-btn" aria-label="Share game link" title="Share game link">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v11M8 6.5 12 3l4 3.5M6 11v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <div class="lobby-inner">
       <div class="lobby-copy">
         <p class="eyebrow"><span class="eyebrow-dot"></span> CLASSIC CARD NIGHT</p>
-        <div class="uno-logo uno-logo-lg" role="img" aria-label="UNO">
-          <span class="logo-oval"><span class="logo-word">UNO</span></span>
+        <div class="uno-logo uno-logo-lg" role="img" aria-label="ONE">
+          <span class="logo-oval"><span class="logo-word">ONE</span></span>
         </div>
         <h1>Game night,<br><span>dealt in seconds.</span></h1>
-        <p class="lede" id="lobbyLede">Play classic UNO against quick-witted bots. Match colors and numbers, spring your action cards, and be the first to empty your hand.</p>
+        <p class="lede" id="lobbyLede">Play classic ONE against quick-witted bots. Match colors and numbers, spring your action cards, and be the first to empty your hand.</p>
 
         <div class="mode-tabs" role="tablist" aria-label="Game mode">
           <button type="button" class="mode-tab is-selected" data-mode="bots" role="tab" aria-selected="true">Play with bots</button>
@@ -100,8 +100,8 @@
   <section id="room" class="screen room" aria-label="Online room">
     <div class="room-wrap">
       <header class="room-topbar">
-        <div class="uno-logo uno-logo-sm" role="img" aria-label="UNO">
-          <span class="logo-oval"><span class="logo-word">UNO</span></span>
+        <div class="uno-logo uno-logo-sm" role="img" aria-label="ONE">
+          <span class="logo-oval"><span class="logo-word">ONE</span></span>
         </div>
         <span class="room-online-pill"><span class="online-dot"></span> Online room</span>
       </header>
@@ -138,13 +138,13 @@
   </section>
 
   <!-- GAME -->
-  <section id="game" class="screen game" aria-label="UNO game">
+  <section id="game" class="screen game" aria-label="ONE game">
     <header class="game-topbar">
       <button type="button" id="homeBtn" class="icon-btn" aria-label="Back to lobby" title="Back to lobby">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5M6.5 10v9h11v-9M10 19v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <div class="uno-logo uno-logo-sm" role="img" aria-label="UNO">
-        <span class="logo-oval"><span class="logo-word">UNO</span></span>
+      <div class="uno-logo uno-logo-sm" role="img" aria-label="ONE">
+        <span class="logo-oval"><span class="logo-word">ONE</span></span>
       </div>
       <div class="topbar-actions">
         <button type="button" id="soundBtn" class="icon-btn" aria-label="Turn sound off" title="Sound on">
@@ -179,9 +179,9 @@
         <div class="center-piles">
           <button type="button" class="pile draw-slot" id="drawPile" aria-label="Draw a card">
             <span class="draw-stack" aria-hidden="true">
-              <span class="card-back"><span class="back-inner"><span class="back-oval"><span class="back-word">UNO</span></span></span></span>
-              <span class="card-back"><span class="back-inner"><span class="back-oval"><span class="back-word">UNO</span></span></span></span>
-              <span class="card-back"><span class="back-inner"><span class="back-oval"><span class="back-word">UNO</span></span></span></span>
+              <span class="card-back"><span class="back-inner"><span class="back-oval"><span class="back-word">ONE</span></span></span></span>
+              <span class="card-back"><span class="back-inner"><span class="back-oval"><span class="back-word">ONE</span></span></span></span>
+              <span class="card-back"><span class="back-inner"><span class="back-oval"><span class="back-word">ONE</span></span></span></span>
             </span>
             <span class="pile-tag">Draw <b id="deckCount">0</b></span>
           </button>
@@ -199,7 +199,7 @@
           <span id="turnText">Your turn</span>
         </div>
         <div class="hand-tools">
-          <button type="button" class="btn-small uno-btn" id="unoBtn">UNO!</button>
+          <button type="button" class="btn-small uno-btn" id="unoBtn">ONE!</button>
           <button type="button" class="btn-small draw-btn" id="drawBtn">Draw card</button>
         </div>
       </div>
@@ -253,8 +253,8 @@
           <div class="rule-copy"><strong>No match? Draw one</strong><p>If the card you draw is playable, play it or pass. If it is not, your turn passes.</p></div>
         </li>
         <li>
-          <span class="rule-icon rule-uno">UNO</span>
-          <div class="rule-copy"><strong>One card left? Call UNO!</strong><p>Tap UNO! before you play your second-to-last card, or right after. If you forget, the other players can catch you before the next turn starts — then you draw 2.</p></div>
+          <span class="rule-icon rule-uno">ONE</span>
+          <div class="rule-copy"><strong>One card left? Call ONE!</strong><p>Tap ONE! before you play your second-to-last card, or right after. If you forget, the other players can catch you before the next turn starts — then you draw 2.</p></div>
         </li>
         <li>
           <span class="rule-icon rule-yellow">★</span>
