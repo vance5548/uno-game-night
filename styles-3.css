@@ -149,7 +149,7 @@
   border-radius: 16px;
 }
 .room-code-label { color: rgba(27, 35, 38, 0.55); }
-.room-code { color: #cf1f2b; text-shadow: 0 3px 0 rgba(160, 20, 30, 0.12); }
+.room-code { color: #cf1f2b; text-shadow: 0 3px 0 rgba(160, 20, 30, 0.18); }
 .room-card .btn-ghost {
   background: #f1e7d4;
   border: 2px solid #e2d5bf;
