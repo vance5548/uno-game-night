@@ -1,3 +1,11 @@
+/* Wake settings for the online connect while the free server starts. */
+const WAKE_TIMEOUT_MS = 90000;
+const WAKE_SHOW_DELAY_MS = 1200;
+const WAKE_RETRY_MS = 1200;
+const WAKE_RETRY_MAX_MS = 4000;
+let wakeTimer = null;
+const wakeNotice = document.querySelector('#onlineWake');
+
 /* ============ RENDERING ============ */
 function render() {
   renderSeats();
@@ -455,6 +463,12 @@ function setOnlineError(message) {
   els.onlineError.textContent = message;
 }
 
+function setOnlineWake(show) {
+  if (!wakeNotice) return;
+  wakeNotice.hidden = !show;
+  wakeNotice.textContent = show ? 'Waking the game server… The first start can take up to a minute.' : '';
+}
+
 function setOnlineBusy(busy) {
   online.connecting = !!busy;
   els.createRoomBtn.disabled = !!busy;
@@ -462,20 +476,38 @@ function setOnlineBusy(busy) {
   els.onlinePanel.classList.toggle('is-busy', !!busy);
 }
 
+function cancelWakeAttempt() {
+  const ws = online.ws;
+  online.ws = null;
+  online.want = null;
+  if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) {
+    try { ws.close(); } catch (e) { /* ignore */ }
+  }
+}
+
 function onlineAuthStart() {
   setOnlineBusy(true);
+  clearTimeout(wakeTimer);
+  wakeTimer = setTimeout(() => {
+    wakeTimer = null;
+    if (online.connecting) setOnlineWake(true);
+  }, WAKE_SHOW_DELAY_MS);
   clearTimeout(authTimer);
   authTimer = setTimeout(() => {
     authTimer = null;
     if (!online.connecting) return;
-    setOnlineBusy(false);
-    setOnlineError('The game server did not answer. Try again.');
-  }, 8000);
+    cancelWakeAttempt();
+    onlineAuthEnd();
+    setOnlineError('The game server is still waking up. Wait a moment and try again.');
+  }, WAKE_TIMEOUT_MS);
 }
 
 function onlineAuthEnd() {
   clearTimeout(authTimer);
   authTimer = null;
+  clearTimeout(wakeTimer);
+  wakeTimer = null;
+  setOnlineWake(false);
   setOnlineBusy(false);
 }
 
@@ -503,12 +535,15 @@ function ensureSocket() {
       const pending = online.ws;
       const onOpen = () => { cleanup(); resolve(pending); };
       const onError = () => { cleanup(); reject(new Error('connect failed')); };
+      const onClose = () => { cleanup(); reject(new Error('connect failed')); };
       const cleanup = () => {
         pending.removeEventListener('open', onOpen);
         pending.removeEventListener('error', onError);
+        pending.removeEventListener('close', onClose);
       };
       pending.addEventListener('open', onOpen);
       pending.addEventListener('error', onError);
+      pending.addEventListener('close', onClose);
       return;
     }
 
@@ -532,6 +567,9 @@ function ensureSocket() {
       resolve(ws);
     }, { once: true });
     ws.addEventListener('error', () => {
+      if (!settled) reject(new Error('connect failed'));
+    }, { once: true });
+    ws.addEventListener('close', () => {
       if (!settled) reject(new Error('connect failed'));
     }, { once: true });
     ws.addEventListener('message', (ev) => {
@@ -558,6 +596,34 @@ async function openWithAuth(payload) {
   }
 }
 
+// Keep trying while a sleeping server wakes. The caller shows the waking message.
+async function openWithWakeRetry(payload) {
+  const deadline = Date.now() + WAKE_TIMEOUT_MS;
+  let delay = WAKE_RETRY_MS;
+  for (;;) {
+    if (!online.connecting) throw new Error('server wake stopped');
+    if (online.ws && online.ws.readyState === WebSocket.OPEN) {
+      online.want = null;
+      online.ws.send(JSON.stringify(payload));
+      return;
+    }
+    online.want = payload;
+    try {
+      await ensureSocket();
+      return;
+    } catch (err) {
+      if (online.ws) {
+        const old = online.ws;
+        online.ws = null;
+        try { old.close(); } catch (e) { /* ignore */ }
+      }
+      if (!online.connecting || Date.now() >= deadline) throw err;
+      await sleep(delay);
+      delay = Math.min(Math.round(delay * 1.6), WAKE_RETRY_MAX_MS);
+    }
+  }
+}
+
 function sendOnline(payload) {
   if (!onlineConnected()) return false;
   try {
@@ -579,11 +645,16 @@ async function onlineCreate() {
   Sound.unlock();
   setOnlineError('');
   onlineAuthStart();
+  online.waking = true;
   try {
-    await openWithAuth({ type: 'create', name, maxPlayers: state.playerCount });
+    await openWithWakeRetry({ type: 'create', name, maxPlayers: state.playerCount });
   } catch (err) {
-    onlineAuthEnd();
-    setOnlineError(CONNECT_ERROR);
+    if (online.connecting) {
+      onlineAuthEnd();
+      setOnlineError(CONNECT_ERROR);
+    }
+  } finally {
+    online.waking = false;
   }
 }
 
@@ -604,11 +675,16 @@ async function onlineJoin() {
   const saved = online.session || readSession();
   const payload = { type: 'join', code, name };
   if (saved && saved.code === code && saved.token) payload.token = saved.token;
+  online.waking = true;
   try {
-    await openWithAuth(payload);
+    await openWithWakeRetry(payload);
   } catch (err) {
-    onlineAuthEnd();
-    setOnlineError(CONNECT_ERROR);
+    if (online.connecting) {
+      onlineAuthEnd();
+      setOnlineError(CONNECT_ERROR);
+    }
+  } finally {
+    online.waking = false;
   }
 }
 
@@ -685,6 +761,7 @@ function handleOnlineSocketClose(ws) {
   }
 
   if (online.connecting) {
+    if (online.waking) return;
     onlineAuthEnd();
     setOnlineError(CONNECT_ERROR);
   }
@@ -714,6 +791,10 @@ function clearOnlineClient() {
   }
   clearTimeout(authTimer);
   authTimer = null;
+  clearTimeout(wakeTimer);
+  wakeTimer = null;
+  setOnlineWake(false);
+  online.waking = false;
   online.session = null;
   online.room = null;
   online.joined = false;
@@ -1112,11 +1193,14 @@ function initOnlineFromUrl() {
     switchLobbyMode('online');
     online.session = saved;
     onlineAuthStart();
-    online.want = { type: 'join', code: saved.code, name: saved.name, token: saved.token };
-    ensureSocket().catch(() => {
-      online.want = null;
-      onlineAuthEnd();
-      setOnlineError(CONNECT_ERROR);
+    online.waking = true;
+    openWithWakeRetry({ type: 'join', code: saved.code, name: saved.name, token: saved.token }).catch(() => {
+      if (online.connecting) {
+        onlineAuthEnd();
+        setOnlineError(CONNECT_ERROR);
+      }
+    }).finally(() => {
+      online.waking = false;
     });
     return;
   }
