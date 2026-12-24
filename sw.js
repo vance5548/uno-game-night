@@ -1,5 +1,5 @@
 /* ONE — service worker: keeps the app files cached so the installed app opens fast and works offline. */
-const CACHE_NAME = 'one-shell-v2';
+const CACHE_NAME = 'one-shell-v3';
 const SHELL = [
   '/',
   '/index.html',
