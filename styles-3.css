@@ -233,7 +233,6 @@
 }
 .uno-badge { box-shadow: 0 0 8px rgba(228, 60, 63, 0.5); }
 .mini-hand { height: calc(var(--mini-w) / 0.68 + 2px); }
-.mini-hand { height: calc(var(--mini-w) / 0.68 + 2px); }
 .mini-back-wrap { margin-left: calc(var(--mini-w) * -0.38); transform: none; }
 .mini-back-wrap:first-child { margin-left: 0; }
 .mini-back-wrap .card-back {
