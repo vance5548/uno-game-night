@@ -241,10 +241,11 @@
 }
 .mini-back-wrap .card-back .back-oval { display: none; }
 
-/* Flat white-bordered cards. */
+/* Retro UNO cards: cream frame, flat print colours, tilted white oval. */
 .uno-card {
-  background: #fffdf7;
-  border-radius: 12% / 8.5%;
+  --card-font: 'Arial Black', 'Arial Bold', Arial, 'Helvetica Neue', Helvetica, sans-serif;
+  background: #fdf8ec;
+  border-radius: 11% / 7.5%;
   box-shadow: 0 4px 10px rgba(45, 0, 6, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 .uno-card[data-color="red"] { --c: #e63b3f; --c-light: #ff7066; --c-dark: #96131b; --c-ink: #d72f34; }
@@ -254,56 +255,80 @@
 .uno-card[data-color="wild"] { --c: #1a1b20; --c-light: #343640; --c-dark: #08090c; --c-ink: #17181e; }
 .card-inner {
   inset: 5.5%;
-  border-radius: 8%;
-  background: linear-gradient(180deg, var(--c-light) 0%, var(--c) 34%, var(--c) 100%);
-  box-shadow: inset 0 0 0 0.6cqw rgba(0, 0, 0, 0.08);
+  border-radius: 7.5%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 0.9cqw rgba(0, 0, 0, 0.12), inset 0 0 0 0.35cqw rgba(255, 255, 255, 0.14);
 }
 .card-oval {
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  transform: none;
-  background: none;
-  box-shadow: none;
-  border-radius: 0;
+  left: 50%;
+  top: 50%;
+  width: 88%;
+  height: 42%;
+  transform: translate(-50%, -50%) rotate(-28deg);
+  background: #fdf8ec;
+  box-shadow: 0 0 0 0.8cqw rgba(0, 0, 0, 0.12);
+  border-radius: 50%;
 }
 .card-value {
-  transform: none;
-  font-size: 60cqw;
+  transform: rotate(28deg);
+  font-family: var(--card-font);
+  font-size: 64cqw;
   font-weight: 900;
   line-height: 0.9;
   letter-spacing: -0.03em;
-  color: #fff;
-  -webkit-text-stroke: 1.1cqw var(--c-dark);
-  paint-order: stroke fill;
-  text-shadow: 0 1.2cqw 0 rgba(0, 0, 0, 0.18);
+  color: var(--c-ink);
+  -webkit-text-stroke: 0;
+  text-shadow: none;
 }
 .card-value.is-long { font-size: 44cqw; }
-.card-value svg { width: 35cqw; height: 35cqw; filter: drop-shadow(0 0.9cqw 0 rgba(0, 0, 0, 0.18)); }
+.card-value svg { width: 36cqw; height: 36cqw; filter: none; }
 .corner {
-  color: #fff;
+  font-family: var(--card-font);
+  color: #fdf8ec;
   font-weight: 900;
-  text-shadow: 0 0.7cqw 0 rgba(0, 0, 0, 0.2);
-  -webkit-text-stroke: 0.7cqw var(--c-dark);
-  paint-order: stroke fill;
+  font-size: 17cqw;
+  line-height: 1;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  padding-bottom: 1.8cqw;
+  border-bottom: 1.1cqw solid currentColor;
 }
 .corner.tl { left: 8cqw; top: 6.5cqw; }
 .corner.br { right: 8cqw; bottom: 6.5cqw; }
 .corner svg { width: 16cqw; height: 16cqw; }
 .corner.is-plus { font-size: 14cqw; }
 .corner-wild { width: 14cqw; height: 14cqw; border-width: 0.8cqw; }
-.uno-card[data-color="yellow"] .card-value,
-.uno-card[data-color="yellow"] .corner {
-  color: #2b2200;
-  -webkit-text-stroke: 0;
-  text-shadow: 0 0.6cqw 0 rgba(255, 255, 255, 0.35);
+.uno-card[data-kind="wild"] .corner {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
+.uno-card[data-color="yellow"] .corner { color: #3a2a00; }
 .card-gloss { display: none; }
-.card-back { border-radius: 12% / 8.5%; }
-.back-inner { border-radius: 8%; background: radial-gradient(circle at 30% 22%, #2e3038 0%, #181a20 55%, #0d0e12 100%); }
-.back-inner::before { opacity: 0.25; }
-.back-oval { background: linear-gradient(180deg, #ef3d3d, #c3262d); border-color: var(--gp-yellow); }
+.wild-oval {
+  width: 86%;
+  height: 41%;
+  transform: translate(-50%, -50%) rotate(-28deg);
+  background: conic-gradient(from 45deg, #e63b3f 0 25%, #f6c21c 0 50%, #2fae55 0 75%, #2e86e8 0);
+  box-shadow: 0 0 0 1.4cqw #fdf8ec, 0 0 0 2.5cqw #0c0c10;
+}
+.wild-grid {
+  width: 58%;
+  height: 45%;
+  transform: translate(-50%, -50%) rotate(-28deg);
+  gap: 3.6cqw;
+}
+.wg {
+  border-radius: 4cqw;
+  box-shadow: inset 0 0 0 1cqw #fdf8ec;
+}
+.wg.red { background: #e63b3f; }
+.wg.yellow { background: #f6c21c; }
+.wg.green { background: #2fae55; }
+.wg.blue { background: #2e86e8; }
+.card-back { border-radius: 11% / 7.5%; background: #fdf8ec; }
+.back-inner { border-radius: 7.5%; background: #16171d; }
+.back-inner::before { opacity: 0.2; }
+.back-oval { background: #d83338; border-color: var(--gp-yellow); box-shadow: none; }
 
 /* Straight, compact hand. */
 .hand-area { background: linear-gradient(180deg, rgba(90, 10, 20, 0) 0%, rgba(74, 8, 16, 0.42) 34%, rgba(48, 4, 10, 0.8) 100%); }
