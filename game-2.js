@@ -236,6 +236,12 @@ function bindEvents() {
       switchLobbyMode(btn.dataset.mode);
     });
   });
+  if (els.lobbyShareBtn) {
+    const shareGameLabel = canNativeShare() ? 'Share game link' : 'Copy game link';
+    els.lobbyShareBtn.setAttribute('aria-label', shareGameLabel);
+    els.lobbyShareBtn.title = shareGameLabel;
+    els.lobbyShareBtn.addEventListener('click', () => { Sound.unlock(); Sound.click(); shareGameLink(); });
+  }
   els.createRoomBtn.addEventListener('click', () => { Sound.unlock(); onlineCreate(); });
   els.joinRoomBtn.addEventListener('click', () => { Sound.unlock(); onlineJoin(); });
   els.onlineRulesBtn.addEventListener('click', openRules);
@@ -1038,6 +1044,26 @@ async function copyRoomInvite(kind) {
 
 function canNativeShare() {
   return typeof navigator.share === 'function' && window.isSecureContext;
+}
+
+/* Open the phone share sheet to send the game link from the start screen. */
+async function shareGameLink() {
+  const link = `${location.origin}${location.pathname}`;
+  if (canNativeShare()) {
+    try {
+      await navigator.share({
+        title: 'UNO — Game Night',
+        text: 'Play UNO with me!',
+        url: link,
+      });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyText(link);
+  if (ok) toast('Game link copied!', 'good');
+  else toast(`Could not copy. Send this link: ${link}`, 'bad');
 }
 
 /* Open the phone share sheet to send the invite. Fall back to copying the link. */
