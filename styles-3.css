@@ -652,3 +652,94 @@ body { -webkit-font-smoothing: auto; }
   button, .hand-card, .draw-slot { touch-action: manipulation; }
 }
 
+/* ============ PHONE LANDSCAPE (short, wide screens) ============ */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 1024px) {
+  .game {
+    --pile-w: clamp(46px, 14.5vh, 66px);
+    --hand-w: clamp(44px, 13.5vh, 58px);
+    --mini-w: 14px;
+  }
+
+  /* Keep every control at least 44 px tall on touch screens. */
+  .mode-tab, .seg-option { min-height: 44px; }
+  .btn-compact { height: 44px; }
+  .room-size-btn, .rules-head .icon-btn { width: 44px; height: 44px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .help-mark { font-size: 20px; }
+  .topbar-actions { gap: 4px; }
+  .game-topbar {
+    height: auto;
+    min-height: calc(44px + env(safe-area-inset-top, 0px));
+    padding: calc(env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
+  }
+  .uno-logo-sm { font-size: 28px; }
+
+  /* Seats and piles share the short table without touching. */
+  .seat { width: clamp(84px, 15vw, 112px); gap: 2px; }
+  .seat-top { top: 0; }
+  .seat-left { left: max(8px, env(safe-area-inset-left, 0px)); top: 50%; }
+  .seat-right { right: max(8px, env(safe-area-inset-right, 0px)); top: 50%; }
+  .player-chip { gap: 2px; }
+  .avatar-wrap { width: clamp(30px, 9vh, 38px); height: clamp(30px, 9vh, 38px); border-width: 1.5px; }
+  .avatar { font-size: clamp(17px, 5vh, 21px); }
+  .count-badge { min-width: 19px; height: 19px; padding: 0 4px; font-size: 9.5px; right: -4px; bottom: -2px; }
+  .player-name { font-size: 11px; }
+  .uno-badge { padding: 1px 4px; font-size: 8.5px; }
+  .mini-hand { display: none; }
+  .table-center { top: 60%; gap: 4px; }
+  .table-status { gap: 4px; }
+  .status-chip { height: 22px; padding: 0 8px; font-size: 10px; gap: 4px; }
+  .status-chip svg { width: 12px; height: 12px; }
+  .color-dot { width: 9px; height: 9px; }
+  .center-piles { gap: clamp(14px, 3vw, 24px); padding-top: 0; }
+  .pile-tag { top: calc(100% + 4px); font-size: 9px; letter-spacing: 0.06em; gap: 3px; }
+
+  /* Compact hand with 44 px controls and a small card lift. */
+  .hand-area {
+    padding: 0 max(8px, env(safe-area-inset-right, 0px)) max(2px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+  }
+  .hand-header { max-width: none; min-height: 44px; padding: 0 2px; gap: 6px; }
+  .turn-banner { min-height: 28px; max-width: calc(100% - 168px); padding: 4px 10px 4px 8px; font-size: 11px; gap: 6px; white-space: nowrap; }
+  .turn-banner::before { width: 7px; height: 7px; }
+  #turnText { overflow: hidden; text-overflow: ellipsis; }
+  .hand-tools { gap: 6px; }
+  .btn-small { height: 44px; padding: 0 14px; font-size: 12px; }
+  .uno-btn { min-width: 64px; }
+  .hand { max-width: none; height: calc(var(--hand-w) / 0.68 + 12px); padding: 8px 4px 2px; }
+  .hand-card.is-playable { --lift: 4px; }
+  .hand-card.is-playable:active { transform: translateY(calc(-1 * var(--arc) - 10px)) rotate(0deg) scale(1.02); }
+
+  /* Lobby and room safe areas in landscape. */
+  .lobby-inner {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
+  .room-wrap {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+}
+
+/* Real mouse hover only: keep the short-screen lift small. */
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 1024px) and (hover: hover) {
+  .hand-card.is-playable:hover,
+  .hand-card.is-playable:focus-visible {
+    z-index: 100 !important;
+    transform: translateY(calc(-1 * var(--arc) - 10px)) rotate(0deg) scale(1.03);
+  }
+}
+
+/* Very short landscape phones: shave the center group a little more. */
+@media (orientation: landscape) and (max-height: 360px) and (max-width: 1024px) {
+  .avatar-wrap { width: clamp(28px, 8.5vh, 32px); height: clamp(28px, 8.5vh, 32px); }
+  .avatar { font-size: clamp(16px, 4.8vh, 19px); }
+  .table-center { top: 59%; gap: 3px; }
+  .status-chip { height: 20px; }
+  .pile-tag { top: calc(100% + 3px); }
+}
+
