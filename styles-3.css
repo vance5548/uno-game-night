@@ -102,6 +102,17 @@
   border: 1px solid rgba(255, 190, 180, 0.45);
   color: #ffe3de;
 }
+.online-wake {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 210, 48, 0.45);
+  background: rgba(38, 2, 8, 0.5);
+  color: #ffe7a3;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.4;
+}
 
 /* Lobby card fan on a deeper red table circle. */
 .lobby-felt {
@@ -138,7 +149,7 @@
   border-radius: 16px;
 }
 .room-code-label { color: rgba(27, 35, 38, 0.55); }
-.room-code { color: #cf1f2b; text-shadow: 0 3px 0 rgba(160, 20, 30, 0.18); }
+.room-code { color: #cf1f2b; text-shadow: 0 3px 0 rgba(160, 20, 30, 0.12); }
 .room-card .btn-ghost {
   background: #f1e7d4;
   border: 2px solid #e2d5bf;
@@ -773,7 +784,8 @@ body { -webkit-font-smoothing: auto; }
   .join-row { gap: 6px; }
   .code-input { padding: 0 8px; font-size: 20px; letter-spacing: 0.16em; }
   .join-row .btn { height: 44px; padding: 0 16px; font-size: 14px; }
-  .lobby-copy .form-error { margin-top: 4px; padding: 4px 8px; border-radius: 9px; font-size: 10.5px; line-height: 1.25; }
+  .lobby-copy .form-error,
+  .lobby-copy .online-wake { margin-top: 4px; padding: 4px 8px; border-radius: 9px; font-size: 10.5px; line-height: 1.25; }
 
   /* Compact room card: code, seats and host controls fit on one screen. */
   .room-topbar,
@@ -873,7 +885,8 @@ body { -webkit-font-smoothing: auto; }
   .online-field { margin-bottom: 2px; }
   .lobby-copy .field-label { margin-bottom: 1px; }
   .online-actions { margin-bottom: 2px; }
-  .lobby-copy .form-error { margin-top: 2px; padding: 3px 8px; }
+  .lobby-copy .form-error,
+  .lobby-copy .online-wake { margin-top: 2px; padding: 3px 8px; }
 
   /* Fit How to play on one very short landscape screen with 44 px buttons. */
   .modal-layer { padding: 6px 12px; }
