@@ -862,3 +862,25 @@ body { -webkit-font-smoothing: auto; }
   .rules-modal #rulesDoneBtn { height: 44px; font-size: 13.5px; }
 }
 
+
+/* Share game shortcut in the lobby corner: 44 px and clear of the lobby content. */
+.lobby-share-btn {
+  position: absolute;
+  z-index: 5;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  width: 44px;
+  height: 44px;
+}
+.lobby-share-btn svg { width: 20px; height: 20px; }
+
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 1024px) {
+  .lobby-share-btn {
+    top: calc(6px + env(safe-area-inset-top, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+  }
+  .lobby-inner {
+    padding-left: max(64px, calc(8px + env(safe-area-inset-left, 0px)));
+    padding-right: max(64px, calc(8px + env(safe-area-inset-right, 0px)));
+  }
+}
