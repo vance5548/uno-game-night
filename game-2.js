@@ -260,7 +260,8 @@ function bindEvents() {
     onlineJoin();
   });
   els.copyCodeBtn.addEventListener('click', () => { Sound.unlock(); Sound.click(); copyRoomInvite('code'); });
-  els.copyLinkBtn.addEventListener('click', () => { Sound.unlock(); Sound.click(); copyRoomInvite('link'); });
+  els.copyLinkBtn.textContent = canNativeShare() ? 'Share invite link' : 'Copy invite link';
+  els.copyLinkBtn.addEventListener('click', () => { Sound.unlock(); Sound.click(); shareRoomInvite(); });
   els.roomStartBtn.addEventListener('click', () => {
     if (els.roomStartBtn.disabled) return;
     Sound.unlock();
@@ -1033,6 +1034,32 @@ async function copyRoomInvite(kind) {
   const ok = await copyText(text);
   if (ok) toast(kind === 'link' ? 'Invite link copied!' : 'Room code copied!', 'good');
   else toast(kind === 'link' ? `Could not copy. Send this link: ${link}` : `Could not copy. The room code is ${room.code}.`, 'bad');
+}
+
+function canNativeShare() {
+  return typeof navigator.share === 'function' && window.isSecureContext;
+}
+
+/* Open the phone share sheet to send the invite. Fall back to copying the link. */
+async function shareRoomInvite() {
+  const room = online.room;
+  if (!room) return;
+  const link = `${location.origin}${location.pathname}?room=${room.code}`;
+  if (canNativeShare()) {
+    try {
+      await navigator.share({
+        title: 'UNO — Game Night',
+        text: `Play UNO with me! Room code: ${room.code}`,
+        url: link,
+      });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyText(link);
+  if (ok) toast('Invite link copied!', 'good');
+  else toast(`Could not copy. Send this link: ${link}`, 'bad');
 }
 
 function initOnlineFromUrl() {
