@@ -129,7 +129,9 @@ function renderBanner() {
   if (state.current === 0) {
     els.turnBanner.classList.add('is-your-turn');
     const me = state.players[0];
-    if (state.hasDrawn) {
+    if (state.pendingDraw > 0) {
+      els.turnText.textContent = 'Draw Two — play a Wild Draw Four or draw 2';
+    } else if (state.hasDrawn) {
       els.turnText.textContent = 'You drew a playable card — play it or pass';
     } else if (cardCountOf(me) === 2 && !me.unoCalled) {
       els.turnText.textContent = 'Your turn — call ONE before your last card';
@@ -155,7 +157,11 @@ function renderTools() {
   const drawBtn = els.drawBtn;
   const unoBtn = els.unoBtn;
 
-  if (active && state.hasDrawn) {
+  if (active && state.pendingDraw > 0) {
+    drawBtn.disabled = false;
+    drawBtn.textContent = 'Draw 2';
+    drawBtn.setAttribute('aria-label', 'Draw 2 cards and lose your turn');
+  } else if (active && state.hasDrawn) {
     drawBtn.disabled = false;
     drawBtn.textContent = 'Pass';
     drawBtn.setAttribute('aria-label', 'Pass your turn');
@@ -777,6 +783,7 @@ function applyOnlineViewToState(view) {
   state.hasDrawn = !!view.hasDrawn;
   state.drawnCardId = view.drawnCardId === undefined ? null : view.drawnCardId;
   state.justPlayed = !!view.justPlayed;
+  state.pendingDraw = view.pendingDraw || 0;
   state.pendingUno = !!view.pendingUno;
   state.pendingUnoResolve = null;
   state.pendingUnoFor = view.pendingUnoFor || null;
@@ -853,8 +860,10 @@ function onlineCardClick(cardId) {
     showCardInvalid(cardId, 'You can only play the card you just drew.');
     return;
   }
-  if (!isCardPlayable(card, me.hand, state.currentColor, topCard())) {
-    if (card.kind === 'wild4' && me.hand.some((c) => c.id !== card.id && c.color === state.currentColor)) {
+  if (!isCardPlayable(card, me.hand, state.currentColor, topCard(), state.pendingDraw || 0)) {
+    if (state.pendingDraw > 0) {
+      showCardInvalid(cardId, 'Draw Two on the table. Play a Wild Draw Four or draw 2.');
+    } else if (card.kind === 'wild4' && me.hand.some((c) => c.id !== card.id && c.color === state.currentColor)) {
       showCardInvalid(cardId, `Wild Draw Four only works when you have no ${COLOR_NAMES[state.currentColor]} cards.`);
     } else {
       showCardInvalid(cardId, 'That card does not match the color or symbol.');
