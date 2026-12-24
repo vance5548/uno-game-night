@@ -1,7 +1,7 @@
 'use strict';
 
 /* =========================================================
-   UNO — Game Night server
+   ONE — Game Night server
    Serves the static game and runs online rooms over WebSocket.
    Online games are server-authoritative; bot-only games run
    entirely in the browser and do not need a room.
@@ -708,7 +708,7 @@ async function resolvePlay(room, playerIdx, card, chosenColor, token) {
 
   if (player.isBot && player.hand.length === 1) {
     player.unoCalled = true;
-    syncRoom(room, [{ sound: 'uno' }, { toast: `${player.name}: UNO!`, kind: 'good' }]);
+    syncRoom(room, [{ sound: 'uno' }, { toast: `${player.name}: ONE!`, kind: 'good' }]);
   }
 
   if (!player.isBot && player.hand.length === 1 && !player.unoCalled) {
@@ -727,8 +727,8 @@ async function resolvePlay(room, playerIdx, card, chosenColor, token) {
         player.unoCalled = false;
         syncRoom(room, [
           { sound: 'penalty' },
-          { toast: `You forgot UNO — ${catcher.name} caught you. Draw 2.`, kind: 'bad', for: player.id },
-          { toast: `${catcher.name} caught ${player.name} without UNO — draw 2.`, except: player.id },
+          { toast: `You forgot ONE — ${catcher.name} caught you. Draw 2.`, kind: 'bad', for: player.id },
+          { toast: `${catcher.name} caught ${player.name} without ONE — draw 2.`, except: player.id },
         ]);
         await sleep(520);
         if (!active(room, token)) return;
@@ -856,7 +856,7 @@ function handlePlay(ws, room, player, msg) {
     return;
   }
   if (eng.pendingUnoIdx === idx) {
-    sendError(ws, 'CALL_UNO', 'Tap UNO! first — quick!');
+    sendError(ws, 'CALL_UNO', 'Tap ONE! first — quick!');
     return;
   }
   if (eng.busy) {
@@ -905,7 +905,7 @@ function handleDraw(ws, room, player) {
     return;
   }
   if (eng.pendingUnoIdx === idx) {
-    sendError(ws, 'CALL_UNO', 'Tap UNO! first — quick!');
+    sendError(ws, 'CALL_UNO', 'Tap ONE! first — quick!');
     return;
   }
   if (eng.busy) {
@@ -1002,8 +1002,8 @@ function handleUno(ws, room, player) {
     const done = eng.pendingUnoResolve;
     syncRoom(room, [
       { sound: 'uno' },
-      { toast: 'UNO called — safe!', kind: 'good', for: player.id },
-      { toast: `${player.name}: UNO!`, kind: 'good', except: player.id },
+      { toast: 'ONE called — safe!', kind: 'good', for: player.id },
+      { toast: `${player.name}: ONE!`, kind: 'good', except: player.id },
     ]);
     if (done) done('called');
     return;
@@ -1013,8 +1013,8 @@ function handleUno(ws, room, player) {
     player.unoCalled = true;
     syncRoom(room, [
       { sound: 'uno' },
-      { toast: 'UNO called! Now play one of your last two cards.', kind: 'good', for: player.id },
-      { toast: `${player.name} called UNO!`, kind: 'good', except: player.id },
+      { toast: 'ONE called! Now play one of your last two cards.', kind: 'good', for: player.id },
+      { toast: `${player.name} called ONE!`, kind: 'good', except: player.id },
     ]);
   }
 }
@@ -1308,5 +1308,5 @@ const cleanup = setInterval(() => {
 cleanup.unref?.();
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`UNO Game Night is running at http://localhost:${PORT}`);
+  console.log(`ONE Game Night is running at http://localhost:${PORT}`);
 });
