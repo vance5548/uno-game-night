@@ -22,6 +22,12 @@ The free plan allows 50 monitors. A reply with status 200 marks the server as up
 
 The server can still sleep if the monitor is paused, deleted, or changed.
 
+## First visit while the server sleeps
+
+A new phone has no saved app files yet. Until the server wakes, the browser shows Render's own loading page. It does not show the app's waking message.
+
+The app's waking message and timeout error show only when the app is already cached from an earlier visit.
+
 ## GitHub workflow (manual backup)
 
 The workflow in `.github/workflows/keep-awake.yml` has no timer. GitHub timer runs started late or did not start.
