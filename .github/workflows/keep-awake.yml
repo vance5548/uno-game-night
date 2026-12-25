@@ -1,10 +1,9 @@
-name: Keep ONE awake
+name: Keep ONE awake (manual backup)
 
-# Render free web services sleep after 15 minutes without traffic.
-# Ping every 5 minutes, offset from the busy top of the hour.
+# The main keep-awake is a free UptimeRobot monitor. See KEEP-AWAKE.md.
+# GitHub timer runs started late or did not start, so this workflow has no timer.
+# Run it by hand from the Actions tab to send one ping and wake the server.
 on:
-  schedule:
-    - cron: '2-59/5 * * * *'
   workflow_dispatch:
 
 permissions: {}
